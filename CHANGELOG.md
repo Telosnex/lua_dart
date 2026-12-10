@@ -1,6 +1,7 @@
 ## 1.1.0
 
 - `json.null`: a light userdata that `json.encode` writes as `null`. A table cannot hold nil, so it is the way to send null in an object member or an array element. `json.decode` still gives nil for `null`.
+- linux-arm64 now needs glibc 2.36 (Debian 12, Ubuntu 22.10, Raspberry Pi OS Bookworm) or newer. linux-x64 still needs 2.31.
 
 ## 1.0.0
 

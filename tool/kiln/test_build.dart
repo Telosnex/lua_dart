@@ -1,7 +1,8 @@
 /// Runs after each native build of the kiln release workflow:
 ///
 /// - Linux: the ABI smoke test of native_test/smoke_test.c against the built
-///   library, and its newest glibc requirement, which must be 2.31 or older.
+///   library, and its newest glibc requirement, which must be no newer than
+///   the baseline of the target: 2.31 for x64, 2.36 for arm64.
 ///   The build script already checks the architecture, the exports and the
 ///   dependencies of every target.
 /// - macos-arm64: the Dart API tests, with a source build.
@@ -12,7 +13,10 @@ library;
 
 import 'dart:io';
 
-const _glibcBaseline = [2, 31];
+const _glibcBaselines = {
+  'linux-x64': [2, 31],
+  'linux-arm64': [2, 36],
+};
 
 Future<void> main() async {
   final env = Platform.environment;
@@ -45,11 +49,12 @@ Future<void> main() async {
         [for (final part in m[1]!.split('.')) int.parse(part)],
     }.toList()..sort(_compare);
     final newest = versions.last;
+    final baseline = _glibcBaselines[target]!;
     stdout.writeln('Newest glibc requirement: ${newest.join('.')}');
-    if (_compare(newest, _glibcBaseline) > 0) {
+    if (_compare(newest, baseline) > 0) {
       stderr.writeln(
         'liblua_dart.so needs glibc ${newest.join('.')}, newer than '
-        '${_glibcBaseline.join('.')}.',
+        '${baseline.join('.')}.',
       );
       exit(1);
     }
