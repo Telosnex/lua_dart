@@ -452,6 +452,39 @@ void main() {
         ls.pop(1);
       }
     });
+    test('json.null encodes as null', () {
+      expect(
+        ls.doString('''
+          return json.encode({ a = json.null, b = { 1, json.null, 3 },
+            c = { json.null } }) .. json.encode(json.null)
+        '''),
+        isTrue,
+        reason: ls.toStr(-1),
+      );
+      final text = ls.toStr(-1)!;
+      expect(text, endsWith('null'));
+      expect(jsonDecode(text.substring(0, text.length - 4)), {
+        'a': null,
+        'b': [1, null, 3],
+        'c': [null],
+      });
+    });
+    test('json.null is one light userdata; decode still gives nil', () {
+      expect(
+        ls.doString('''
+          return type(json.null) .. tostring(json.null == json.null) ..
+            tostring(json.decode("null")) ..
+            tostring(json.decode('{"a":null}').a)
+        '''),
+        isTrue,
+        reason: ls.toStr(-1),
+      );
+      expect(ls.toStr(-1), 'userdatatruenilnil');
+      ls.pop(1);
+      ls.getGlobal('json');
+      ls.getField(-1, 'null');
+      expect(ls.type(-1), LuaType.luaLightUserdata);
+    });
     test('errors', () {
       for (final bad in ['', '[1,]', '01', 'nul', '"\t"', '1 2', '{"a"}']) {
         ls.pushString(bad);

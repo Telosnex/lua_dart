@@ -6,6 +6,11 @@
 // (https://github.com/openresty/lua-cjson; MIT license, Copyright (c)
 // 2010-2012 Mark Pulford). Numbers use dtoa.c of David M. Gay.
 //
+// json.null is a light userdata that json.encode writes as null. A table
+// cannot hold nil, so json.null is the way to send null in an object member
+// or an array element. json.null == json.null; the value is the same in
+// every state.
+//
 // json.decode(s), strict JSON (RFC 8259), as jsonDecode of dart:convert:
 // - Invalid JSON raises an error. Whitespace is space, tab, CR, LF only.
 // - null is nil: an object member with a null value is absent, and an array
@@ -29,7 +34,8 @@
 //   first position, with the last value.
 // - Invalid UTF-8 becomes U+FFFD. Escapes: \" \\ \b \t \n \f \r, other
 //   control characters as \u00xx. "/" and non-ASCII text are not escaped.
-// - A function, userdata or thread is the string of its type name.
+// - json.null is null. A function, other userdata or a thread is the string
+//   of its type name.
 // - Tables nest at most 1000 deep; a cycle raises an error.
 
 #include <math.h>
@@ -45,6 +51,14 @@
 #include "third_party/dtoa.h"
 
 #define JSON_MAX_DEPTH 1000
+
+// The address of json.null.
+static const char json_null_tag = 0;
+
+static int is_json_null(lua_State* L, int idx) {
+  return lua_type(L, idx) == LUA_TLIGHTUSERDATA &&
+         lua_touserdata(L, idx) == (void*)&json_null_tag;
+}
 
 // --- Buffer ---------------------------------------------------------------
 //
@@ -833,6 +847,10 @@ static void enc_value(jenc* e, int idx) {
       enc_table(e, idx);
       return;
     default: {
+      if (is_json_null(L, idx)) {
+        JBUF_LIT(b, "null");
+        return;
+      }
       const char* name = lua_typename(L, lua_type(L, idx));
       enc_string(b, (const unsigned char*)name, strlen(name));
       return;
@@ -859,5 +877,7 @@ int luadart_open_json(lua_State* L) {
       {NULL, NULL},
   };
   luaL_newlib(L, functions);
+  lua_pushlightuserdata(L, (void*)&json_null_tag);
+  lua_setfield(L, -2, "null");
   return 1;
 }

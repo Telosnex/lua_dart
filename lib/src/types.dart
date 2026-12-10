@@ -132,8 +132,8 @@ enum LuaLib {
   utf8(1 << 8),
   debug(1 << 9),
 
-  /// `json.decode` and `json.encode` in C, with the values of dart:convert
-  /// (src/lua_dart_json.c has the rules).
+  /// `json.decode`, `json.encode` and `json.null` in C, with the values of
+  /// dart:convert (src/lua_dart_json.c has the rules).
   json(1 << 10);
 
   const LuaLib(this.bit);

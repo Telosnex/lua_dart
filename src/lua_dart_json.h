@@ -4,7 +4,7 @@
 
 #include "lua.h"
 
-// luaopen_* of the json library: a table with decode and encode. The state
+// luaopen_* of the json library: a table with decode, encode and null. The state
 // must come from luadart_new_state.
 int luadart_open_json(lua_State* L);
 

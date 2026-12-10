@@ -1,3 +1,7 @@
+## 1.1.0
+
+- `json.null`: a light userdata that `json.encode` writes as `null`. A table cannot hold nil, so it is the way to send null in an object member or an array element. `json.decode` still gives nil for `null`.
+
 ## 1.0.0
 
 - First stable release. Requires kiln 1.0.0, whose source key leaves out the pubspec's `version` and `description`, so a release that changes only those needs no new native build.
