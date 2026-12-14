@@ -6,6 +6,11 @@
 // ends in a C frame of this file. Host functions are called by
 // host_trampoline, which raises the host's error only after Dart returns.
 
+// nanosleep in glibc with -std=c11 (see "Interrupt").
+#if !defined(_WIN32) && !defined(__EMSCRIPTEN__) && !defined(_DEFAULT_SOURCE)
+#define _DEFAULT_SOURCE
+#endif
+
 #include "lua_dart.h"
 #include "lua_dart_json.h"
 
@@ -14,6 +19,18 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+
+#if defined(__EMSCRIPTEN__)
+// No threads: no interrupt watch (see "Interrupt" below).
+#elif defined(_WIN32)
+#define LUADART_WATCH_WIN32
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#else
+#define LUADART_WATCH_PTHREAD
+#include <pthread.h>
+#include <time.h>
+#endif
 
 #include "lauxlib.h"
 #include "lua.h"
@@ -55,6 +72,10 @@ typedef struct luadart_vm {
   _Atomic(lua_State*) active;
   // 0: none; 1: luadart_interrupt is setting the hook; -1: interrupted.
   atomic_int trap;
+  // Calls of pcall_tracked in progress: Lua code can run.
+  atomic_int running;
+  // signal_hook ran since the last luadart_clear_interrupt.
+  atomic_int hooked;
   char numbuf[LUA_N2SBUFFSZ];
 } luadart_vm;
 
@@ -114,6 +135,25 @@ static int panic(lua_State* L) {
 // so a `pcall` in the script can catch it and continue. Here the interrupt
 // stays set until luadart_clear_interrupt, and the hook fails every
 // instruction, so a script cannot continue.
+//
+// Another thread can lose the hook. lua_sethook writes L->hookmask and then
+// the `trap` of each Lua frame, without a memory barrier; Lua makes it safe
+// for a signal, which runs on the same thread. A Lua thread can read the
+// `trap` and not the new hookmask, and luaG_traceexec then clears the
+// `trap` ("no hooks?"). It can also clear a `trap` that it read before
+// lua_sethook, or start a frame after lua_sethook set the traps, with the
+// old hookmask. In each case the hook is set but never runs, and a loop
+// such as `while true do end` never stops. On arm64 under load, 1 interrupt
+// in some thousands was lost (native_test/interrupt_stress.c).
+//
+// So a trigger from another thread starts a watch thread. After 1, 2, 4
+// and 8 ms, then every 16 ms, it sets the hook again, until the hook runs
+// (`hooked`), no Lua code runs, the interrupt is cleared, or the handle is
+// detached. The Lua thread may not have run since the last time; then the
+// hook is set again for nothing, which is safe. Once
+// the Lua thread has read the new hookmask, it cannot lose the hook again,
+// so the watch ends after one or two times in the rare lost case, and at its
+// first check otherwise.
 
 static int interrupted(luadart_vm* vm) {
   return atomic_load(&vm->trap) != 0;
@@ -121,10 +161,12 @@ static int interrupted(luadart_vm* vm) {
 
 static void signal_hook(lua_State* L, lua_Debug* ar) {
   (void)ar;
-  if (!interrupted(vm_of(L))) {
+  luadart_vm* vm = vm_of(L);
+  if (!interrupted(vm)) {
     lua_sethook(L, NULL, 0, 0);  // cleared
     return;
   }
+  atomic_store(&vm->hooked, 1);
   lua_pushliteral(L, "interrupted");
   lua_error(L);
 }
@@ -155,13 +197,22 @@ static int resume_tracked(lua_State* co, lua_State* from, int nargs,
 // thread, so its calls are tracked as resumes are.
 static int pcall_tracked(lua_State* L, int nargs, int nresults, int msgh) {
   luadart_vm* vm = vm_of(L);
+  // A watch that then reads `running` 0 and ends set the hook before: with
+  // the fence of the watch, this thread reads the new hookmask below.
+  atomic_fetch_add(&vm->running, 1);
+  atomic_thread_fence(memory_order_seq_cst);
   lua_State* previous = atomic_load(&vm->active);
-  if (previous == L) return lua_pcall(L, nargs, nresults, msgh);
-  switch_thread(L, vm);
-  int status = lua_pcall(L, nargs, nresults, msgh);
-  while (atomic_load(&vm->trap) == 1) {
+  int status;
+  if (previous == L) {
+    status = lua_pcall(L, nargs, nresults, msgh);
+  } else {
+    switch_thread(L, vm);
+    status = lua_pcall(L, nargs, nresults, msgh);
+    while (atomic_load(&vm->trap) == 1) {
+    }
+    switch_thread(previous, vm);
   }
-  switch_thread(previous, vm);
+  atomic_fetch_sub(&vm->running, 1);
   return status;
 }
 
@@ -701,6 +752,8 @@ lua_State* luadart_new_state(uint64_t memory_limit, luadart_host_fn host,
   vm->host = host;
   vm->host_token = host_token;
   atomic_init(&vm->trap, 0);
+  atomic_init(&vm->running, 0);
+  atomic_init(&vm->hooked, 0);
   lua_State* L = lua_newstate(l_alloc, vm, LUADART_HASH_SEED);
   if (L == NULL) {
     free(vm);
@@ -756,14 +809,18 @@ void luadart_set_memory_limit(lua_State* L, uint64_t bytes) {
 
 uint64_t luadart_memory_used(lua_State* L) { return vm_of(L)->mem_used; }
 
-void luadart_interrupt(lua_State* L) {
-  luadart_vm* vm = vm_of(L);
+// Sets the hook on the running thread if the interrupt is `from` (0: not
+// set; -1: set, to set the hook again). Returns whether it did.
+static int set_interrupt(luadart_vm* vm, int from) {
   // Only one thread sets the hook (trap 0 -> 1), as in skynet.
-  int expected = 0;
-  if (!atomic_compare_exchange_strong(&vm->trap, &expected, 1)) return;
+  int expected = from;
+  if (!atomic_compare_exchange_strong(&vm->trap, &expected, 1)) return 0;
   lua_sethook(atomic_load(&vm->active), signal_hook, LUA_MASKCOUNT, 1);
   atomic_store(&vm->trap, -1);
+  return 1;
 }
+
+void luadart_interrupt(lua_State* L) { set_interrupt(vm_of(L), 0); }
 
 // --- Interrupt handles --------------------------------------------------------
 //
@@ -798,11 +855,84 @@ void luadart_interrupt_handle_release(luadart_interrupt_handle* h) {
   if (h != NULL && atomic_fetch_sub(&h->refs, 1) == 1) free(h);
 }
 
+#if defined(LUADART_WATCH_PTHREAD) || defined(LUADART_WATCH_WIN32)
+// One check of the watch (see "Interrupt"). Returns whether to check again.
+static int watch_step(luadart_interrupt_handle* h) {
+  handle_lock(h);
+  int again = 0;
+  if (h->state != NULL) {
+    luadart_vm* vm = vm_of(h->state);
+    // With the fence of pcall_tracked: a run that starts after this reads
+    // `running` 0 reads the hookmask of the last set_interrupt.
+    atomic_thread_fence(memory_order_seq_cst);
+    if (atomic_load(&vm->running) > 0 && !atomic_load(&vm->hooked)) {
+      // Not if the interrupt was cleared (trap 0); later if another thread
+      // is setting the hook (trap 1).
+      again = set_interrupt(vm, -1) || atomic_load(&vm->trap) == 1;
+    }
+  }
+  handle_unlock(h);
+  return again;
+}
+#endif
+
+#if defined(LUADART_WATCH_PTHREAD)
+static void* watch(void* p) {
+  luadart_interrupt_handle* h = p;
+  long ms = 1;
+  do {
+    struct timespec delay = {0, ms * 1000 * 1000};
+    nanosleep(&delay, NULL);
+    if (ms < 16) ms *= 2;
+  } while (watch_step(h));
+  luadart_interrupt_handle_release(h);
+  return NULL;
+}
+
+static void start_watch(luadart_interrupt_handle* h) {
+  luadart_interrupt_handle_retain(h);
+  pthread_attr_t attr;
+  pthread_t thread;
+  int ok = pthread_attr_init(&attr) == 0;
+  if (ok) {
+    ok = pthread_attr_setdetachstate(&attr, PTHREAD_CREATE_DETACHED) == 0 &&
+         pthread_create(&thread, &attr, watch, h) == 0;
+    pthread_attr_destroy(&attr);
+  }
+  // Without a thread, the interrupt is as without the watch.
+  if (!ok) luadart_interrupt_handle_release(h);
+}
+#elif defined(LUADART_WATCH_WIN32)
+static DWORD WINAPI watch(LPVOID p) {
+  luadart_interrupt_handle* h = p;
+  DWORD ms = 1;
+  do {
+    Sleep(ms);
+    if (ms < 16) ms *= 2;
+  } while (watch_step(h));
+  luadart_interrupt_handle_release(h);
+  return 0;
+}
+
+static void start_watch(luadart_interrupt_handle* h) {
+  luadart_interrupt_handle_retain(h);
+  HANDLE thread = CreateThread(NULL, 0, watch, h, 0, NULL);
+  if (thread == NULL) {
+    luadart_interrupt_handle_release(h);
+  } else {
+    CloseHandle(thread);
+  }
+}
+#else
+static void start_watch(luadart_interrupt_handle* h) { (void)h; }
+#endif
+
 void luadart_interrupt_handle_trigger(luadart_interrupt_handle* h) {
   handle_lock(h);
   h->pending = 1;
-  if (h->state != NULL) luadart_interrupt(h->state);
+  int watch = h->state != NULL && set_interrupt(vm_of(h->state), 0);
   handle_unlock(h);
+  if (watch) start_watch(h);
 }
 
 int32_t luadart_interrupt_handle_triggered(luadart_interrupt_handle* h) {
@@ -851,6 +981,7 @@ void luadart_clear_interrupt(lua_State* L) {
     if (expected == 0) break;
     expected = -1;
   }
+  atomic_store(&vm->hooked, 0);
   // The running thread clears its hook now; the hook of another thread
   // clears itself (signal_hook) or is cleared when it runs (switch_thread).
   switch_thread(atomic_load(&vm->active), vm);

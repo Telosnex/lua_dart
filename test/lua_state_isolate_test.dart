@@ -1,7 +1,10 @@
 @TestOn('vm')
 library;
 
+import 'dart:async';
+import 'dart:io';
 import 'dart:isolate';
+import 'dart:math';
 
 import 'package:lua_dart/lua_dart.dart';
 import 'package:test/test.dart';
@@ -18,6 +21,48 @@ Future<void> _interruptLater(
   handle.trigger();
   port.send(true);
 }
+
+/// Triggers each handle that [_runInterrupted] sends, after 0-2 ms.
+Future<void> _triggerEach((SendPort, int) message) async {
+  final (ready, seed) = message;
+  final random = Random(seed);
+  final handles = ReceivePort();
+  ready.send(handles.sendPort);
+  await for (final message in handles) {
+    if (message == null) break;
+    final handle = LuaInterruptHandle.receive(
+      SharedLuaInterruptHandle.fromAddress(message as int),
+    );
+    await Future<void>.delayed(Duration(microseconds: random.nextInt(2000)));
+    handle.trigger();
+  }
+  handles.close();
+}
+
+/// Runs `while true do end` [_kRuns] times; another isolate interrupts each
+/// run. Sends `[worker, runs that stopped]` after each run; a run whose
+/// interrupt is lost never stops.
+Future<void> _runInterrupted((SendPort, int) message) async {
+  final (progress, worker) = message;
+  await LuaState.loadRuntime();
+  final ready = ReceivePort();
+  await Isolate.spawn(_triggerEach, (ready.sendPort, worker));
+  final trigger = await ready.first as SendPort;
+  for (var i = 1; i <= _kRuns; i++) {
+    final ls = LuaState.newState();
+    final handle = LuaInterruptHandle();
+    ls.attachInterruptHandle(handle);
+    ls.loadString('while true do end');
+    trigger.send(handle.share().address);
+    final status = ls.pCall(0, 0, 0);
+    ls.close();
+    if (status != ThreadStatus.luaErrInterrupt) throw StateError('$status');
+    progress.send([worker, i]);
+  }
+  trigger.send(null);
+}
+
+const _kRuns = 400;
 
 void main() {
   setUpAll(LuaState.loadRuntime);
@@ -74,6 +119,46 @@ void main() {
       expect(eval(ls, 'return coroutine.wrap(function() return 7 end)()'), '7');
     });
   }
+
+  // Twice as many Lua threads as CPUs: before the interrupt watch of
+  // src/lua_dart.c, about 1 interrupt in some thousands was lost under load
+  // (native_test/interrupt_stress.c has the same test in C).
+  test('no interrupt is lost while every CPU is busy', () async {
+    final workers = Platform.numberOfProcessors * 2;
+    final progress = ReceivePort();
+    final stopped = List.filled(workers, 0);
+    final all = Completer<void>();
+    progress.listen((message) {
+      switch (message) {
+        case [final int worker, final int runs]:
+          stopped[worker] = runs;
+          if (stopped.every((runs) => runs == _kRuns)) all.complete();
+        case [final String? error, final String? stack]:
+          // An uncaught error of a worker (onError).
+          all.completeError(StateError('$error\n$stack'));
+      }
+    });
+    for (var i = 0; i < workers; i++) {
+      await Isolate.spawn(_runInterrupted, (
+        progress.sendPort,
+        i,
+      ), onError: progress.sendPort);
+    }
+    await all.future.timeout(
+      const Duration(seconds: 60),
+      onTimeout: () {
+        // A run whose interrupt was lost never stops, and the VM cannot
+        // exit while it runs: report, then exit.
+        stderr.writeln(
+          'FAILED: lost interrupts: '
+          '${stopped.where((runs) => runs < _kRuns).length} of $workers '
+          'threads did not finish their $_kRuns runs: $stopped',
+        );
+        exit(1);
+      },
+    );
+    progress.close();
+  }, timeout: const Timeout(Duration(minutes: 2)));
 
   test('a handle triggered after its state closed is safe', () async {
     final handle = LuaInterruptHandle();

@@ -1,3 +1,7 @@
+## 1.1.1
+
+- Fix: `LuaInterruptHandle.trigger` from another isolate sometimes did not stop the Lua code. Lua lets a signal handler set a hook, on the same thread, but from another thread the running Lua code could miss it. On arm64 under load, about 1 interrupt in some thousands was lost, and a loop such as `while true do end` then ran until the app exited. A trigger now starts a short-lived thread that sets the hook again until it runs. `tool/interrupt_stress.sh` and the test "no interrupt is lost while every CPU is busy" check it.
+
 ## 1.1.0
 
 - `json.null`: a light userdata that `json.encode` writes as `null`. A table cannot hold nil, so it is the way to send null in an object member or an array element. `json.decode` still gives nil for `null`.
