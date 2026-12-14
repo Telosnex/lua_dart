@@ -1,48 +1,48 @@
 {
   "schema": 1,
-  "sourceKey": "b3212ede67beb84e181fe209c476008d7ff29df58797f60b85787bb6d7028c8d",
-  "release": "https://github.com/Telosnex/lua_dart/releases/tag/native-b3212ede67beb84e",
+  "sourceKey": "d01aba8f3d4ba6abff34232f04b48f6c5874e9de0ceccafc21dd4a954c3de9ee",
+  "release": "https://github.com/Telosnex/lua_dart/releases/tag/native-d01aba8f3d4ba6ab",
   "targets": {
     "android-arm": {
-      "runner": "ubuntu22 20261129.378.1",
+      "runner": "ubuntu22 20261207.385.1",
       "toolchain": "Android NDK 30.0.16248370, cmake version 3.31.6",
       "minOSVersion": 24,
       "files": [
         {
           "name": "liblua_dart.so",
-          "sha256": "2833e1007b3269705082a442e1ce4052dc90fd31a434075562cd50996d27ad25",
-          "url": "https://github.com/Telosnex/lua_dart/releases/download/native-b3212ede67beb84e/android-arm-liblua_dart.so.gz",
-          "downloadSha256": "b318099d148dc74f614e4ad476029ebab4a7f97bd1d5d1fcb48acd050e29f67c",
+          "sha256": "1f9665a8ea4baa0dfd25603f9d4e91368a10f24a9651eb6d84342dd26e020914",
+          "url": "https://github.com/Telosnex/lua_dart/releases/download/native-d01aba8f3d4ba6ab/android-arm-liblua_dart.so.gz",
+          "downloadSha256": "31d938765aaed72b8e617ece7c2ede7ca14c16cf7f9799cfcc9df71783b1ad79",
           "delivery": "bundle",
           "asset": "lua_dart_bindings_generated.dart"
         }
       ]
     },
     "android-arm64": {
-      "runner": "ubuntu22 20261129.378.1",
+      "runner": "ubuntu22 20261207.385.1",
       "toolchain": "Android NDK 30.0.16248370, cmake version 3.31.6",
       "minOSVersion": 24,
       "files": [
         {
           "name": "liblua_dart.so",
-          "sha256": "030c2ddbb72cc05f49df4a0db7b94a47845f63397282ad5ea0c3768c8952fa7c",
-          "url": "https://github.com/Telosnex/lua_dart/releases/download/native-b3212ede67beb84e/android-arm64-liblua_dart.so.gz",
-          "downloadSha256": "bb0c77b22bd9c204e9f8ef0ca12cabf01e94a9201d0a99be5476f75a13f77323",
+          "sha256": "ab5f93a921480805a7a9029c3b761596b9bd918fda9f2ef77eef3cd57896c6a1",
+          "url": "https://github.com/Telosnex/lua_dart/releases/download/native-d01aba8f3d4ba6ab/android-arm64-liblua_dart.so.gz",
+          "downloadSha256": "ec98111a8fc8ffa02f09321c96539164b6c56bb289006961a4d001c37807fc2c",
           "delivery": "bundle",
           "asset": "lua_dart_bindings_generated.dart"
         }
       ]
     },
     "android-x64": {
-      "runner": "ubuntu22 20261129.378.1",
+      "runner": "ubuntu22 20261207.385.1",
       "toolchain": "Android NDK 30.0.16248370, cmake version 3.31.6",
       "minOSVersion": 24,
       "files": [
         {
           "name": "liblua_dart.so",
-          "sha256": "61f0616a5fcd67cfa8233c6a9d671dfa7d5be6ebbeaf2d8122e3898737554ea3",
-          "url": "https://github.com/Telosnex/lua_dart/releases/download/native-b3212ede67beb84e/android-x64-liblua_dart.so.gz",
-          "downloadSha256": "80415253f2bc05d82224aca9a5fcc90eec780a1e47a71d277884d55796757a06",
+          "sha256": "e7007c0ac9f43505788b76da0104591056485186fb2671cecc289c6d5367a4f5",
+          "url": "https://github.com/Telosnex/lua_dart/releases/download/native-d01aba8f3d4ba6ab/android-x64-liblua_dart.so.gz",
+          "downloadSha256": "fe8a8109c5b91443604c12c48f312be985d9260cc3403fec1921ae894c36679f",
           "delivery": "bundle",
           "asset": "lua_dart_bindings_generated.dart"
         }
@@ -55,9 +55,9 @@
       "files": [
         {
           "name": "liblua_dart.dylib",
-          "sha256": "f95c8cdf892a0e663ba7729969e6a894ebb6a0910271f90a517aa858c7864935",
-          "url": "https://github.com/Telosnex/lua_dart/releases/download/native-b3212ede67beb84e/ios-arm64-iphoneos-liblua_dart.dylib.gz",
-          "downloadSha256": "410fd09f86b30856c97ee0dfb27c3d79522ee6c2a8dc294527e8da0eec2e0bd7",
+          "sha256": "b63fd1a949096bb9e96b12568a14a4407d03fc40f26fe13f0612947737f41fef",
+          "url": "https://github.com/Telosnex/lua_dart/releases/download/native-d01aba8f3d4ba6ab/ios-arm64-iphoneos-liblua_dart.dylib.gz",
+          "downloadSha256": "f6bf49e1943a837336c83efeeec54af24847d6ddcac36dcde23e32045e99f753",
           "delivery": "bundle",
           "asset": "lua_dart_bindings_generated.dart"
         }
@@ -70,9 +70,9 @@
       "files": [
         {
           "name": "liblua_dart.dylib",
-          "sha256": "be3aba98d35c2753ee78bde75ef726b1bb561c344bb59114725523feee74e291",
-          "url": "https://github.com/Telosnex/lua_dart/releases/download/native-b3212ede67beb84e/ios-arm64-iphonesimulator-liblua_dart.dylib.gz",
-          "downloadSha256": "b8b2a640f3f98a3e75ffe4989461a215a3a1aeb2d662708492178d4e471d16dc",
+          "sha256": "d56bf207062e48d13940716f3feed20b31d9a6e2a77486a4166829e55a440b81",
+          "url": "https://github.com/Telosnex/lua_dart/releases/download/native-d01aba8f3d4ba6ab/ios-arm64-iphonesimulator-liblua_dart.dylib.gz",
+          "downloadSha256": "c3495d2c95f8efb8ab3fc6aeca3ba16e08829703d5f6a33946b1f3b9959a942c",
           "delivery": "bundle",
           "asset": "lua_dart_bindings_generated.dart"
         }
@@ -85,9 +85,9 @@
       "files": [
         {
           "name": "liblua_dart.dylib",
-          "sha256": "c440c86910cc10b44782a71c88e23ce9809fa2e33cfffabb2ef1c851b929b522",
-          "url": "https://github.com/Telosnex/lua_dart/releases/download/native-b3212ede67beb84e/ios-x64-iphonesimulator-liblua_dart.dylib.gz",
-          "downloadSha256": "5d272af5aa7232c3e134845cf21598414b1fe6cca8b253e41f63806ebcf833f2",
+          "sha256": "b8df46e9f3c9913920e110a22f0a750248a07fe4c80c41e03c377292fa2cbdf1",
+          "url": "https://github.com/Telosnex/lua_dart/releases/download/native-d01aba8f3d4ba6ab/ios-x64-iphonesimulator-liblua_dart.dylib.gz",
+          "downloadSha256": "f494f12701c7ca4dc2e47acab2cfcb044dde323d74fcf7fb86188844d7da6a9b",
           "delivery": "bundle",
           "asset": "lua_dart_bindings_generated.dart"
         }
@@ -99,9 +99,9 @@
       "files": [
         {
           "name": "liblua_dart.so",
-          "sha256": "e3d37ec53388e9e7896a2ac5e9b30a0d57bc82bbbee39baf164731d2c8f22545",
-          "url": "https://github.com/Telosnex/lua_dart/releases/download/native-b3212ede67beb84e/linux-arm64-liblua_dart.so.gz",
-          "downloadSha256": "0507db9f338895877620b02cc0996501b605058ad399251f834424787b103c49",
+          "sha256": "8ea3fa9753403256374ed9a2aad220e3d2d0836418ce5b329c10a8803e76aa1f",
+          "url": "https://github.com/Telosnex/lua_dart/releases/download/native-d01aba8f3d4ba6ab/linux-arm64-liblua_dart.so.gz",
+          "downloadSha256": "b362c34c7618e4e73a10950cc044c24dd72c91d17273a40d4e3661b2cb5bc37b",
           "delivery": "bundle",
           "asset": "lua_dart_bindings_generated.dart"
         }
@@ -113,9 +113,9 @@
       "files": [
         {
           "name": "liblua_dart.so",
-          "sha256": "4ec7e8e10faa9a29f5e36d90416fb0cf60a8005ec0c7a26bb497f4853c096a2d",
-          "url": "https://github.com/Telosnex/lua_dart/releases/download/native-b3212ede67beb84e/linux-x64-liblua_dart.so.gz",
-          "downloadSha256": "9c63672111d90a655b94cfbf2010dbebc45e5ad7aeef4aedf24f76d8b1609020",
+          "sha256": "4cadc6825a8bd292f50e71651e07008dba18ae0e073e42da75dcb9adec66caeb",
+          "url": "https://github.com/Telosnex/lua_dart/releases/download/native-d01aba8f3d4ba6ab/linux-x64-liblua_dart.so.gz",
+          "downloadSha256": "751ec1b82063af8eebe8f70455c8c8b124c7eb37034a6fad9da0a1ed3b046e52",
           "delivery": "bundle",
           "asset": "lua_dart_bindings_generated.dart"
         }
@@ -128,24 +128,24 @@
       "files": [
         {
           "name": "liblua_dart.dylib",
-          "sha256": "61d08f65cf48b89f390e3267252507e95f7b54e9bf056574e70f5bba9ae680bd",
-          "url": "https://github.com/Telosnex/lua_dart/releases/download/native-b3212ede67beb84e/macos-arm64-liblua_dart.dylib.gz",
-          "downloadSha256": "d8379d26405ce935a3769ca73c520a7bb52012b534d1ae528a57966de30e9bf5",
+          "sha256": "a333d0daaa0088fdcffef1769bdc8cc64b1e42b8920f5c15001c6d94e8d7a5f1",
+          "url": "https://github.com/Telosnex/lua_dart/releases/download/native-d01aba8f3d4ba6ab/macos-arm64-liblua_dart.dylib.gz",
+          "downloadSha256": "e945f5771fed893727a946de65edada4ba7be922799ccab3c3b66ddd74338f2f",
           "delivery": "bundle",
           "asset": "lua_dart_bindings_generated.dart"
         }
       ]
     },
     "macos-x64": {
-      "runner": "macos15 20261130.0572.1",
+      "runner": "macos15 20261207.0585.1",
       "toolchain": "Xcode 16.4, cmake version 4.5.1",
       "minOSVersion": 12,
       "files": [
         {
           "name": "liblua_dart.dylib",
-          "sha256": "496c53ffa0a411abc84cbcb2b1f9544989c02e3e2703079fec656bbc2093455e",
-          "url": "https://github.com/Telosnex/lua_dart/releases/download/native-b3212ede67beb84e/macos-x64-liblua_dart.dylib.gz",
-          "downloadSha256": "9be846f9daeda8124a0ca7054506c4cf1aba5a766da0ad430c740c7fbdf1be7d",
+          "sha256": "318d2d35126c220aec6ad42e45b9476531d89f2d54d3cc1252509414589a0930",
+          "url": "https://github.com/Telosnex/lua_dart/releases/download/native-d01aba8f3d4ba6ab/macos-x64-liblua_dart.dylib.gz",
+          "downloadSha256": "375bf999698d3c3138f3d595256032284049f5331f85ee0f88ade29055190352",
           "delivery": "bundle",
           "asset": "lua_dart_bindings_generated.dart"
         }
@@ -157,9 +157,9 @@
       "files": [
         {
           "name": "lua_dart.dll",
-          "sha256": "9b632857198bb6b78fc3de3ba6aaa021d68786520113fb40b2d6cecc296636a7",
-          "url": "https://github.com/Telosnex/lua_dart/releases/download/native-b3212ede67beb84e/windows-arm64-lua_dart.dll.gz",
-          "downloadSha256": "1c89acc94279e227844bdeee28d833ac4c43c832a28f45059fa5fa790946c9a8",
+          "sha256": "1635c0169758f8722954e438dc42cf32cb02cbe8f0fe46e6f6ff1d292ba0a4e6",
+          "url": "https://github.com/Telosnex/lua_dart/releases/download/native-d01aba8f3d4ba6ab/windows-arm64-lua_dart.dll.gz",
+          "downloadSha256": "538641f032e4c195b11f873c128acf56408a55de9ef8b47a36ae50711d184d77",
           "delivery": "bundle",
           "asset": "lua_dart_bindings_generated.dart"
         }
@@ -171,9 +171,9 @@
       "files": [
         {
           "name": "lua_dart.dll",
-          "sha256": "701e4c0a7adf724446aef72bce50384c90b2eed1e42f314f4bd9df5c5e2042ad",
-          "url": "https://github.com/Telosnex/lua_dart/releases/download/native-b3212ede67beb84e/windows-x64-lua_dart.dll.gz",
-          "downloadSha256": "ed7d27deeb613c6b7591a4b9534c9f43a4fb64c944dc8c0c74042287544cf36a",
+          "sha256": "1c9cc817032afcb132e13d4938023da0e1021ef31656ded49cebac44835ae189",
+          "url": "https://github.com/Telosnex/lua_dart/releases/download/native-d01aba8f3d4ba6ab/windows-x64-lua_dart.dll.gz",
+          "downloadSha256": "7e0bfc14128f73834861df96d37a75710c9b2b7f23b3c65d1b9fb15432eedfc6",
           "delivery": "bundle",
           "asset": "lua_dart_bindings_generated.dart"
         }

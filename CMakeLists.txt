@@ -81,7 +81,9 @@ if(ANDROID)
 endif()
 
 if(UNIX AND NOT APPLE AND NOT ANDROID AND NOT EMSCRIPTEN)
-  target_link_libraries(lua_dart PRIVATE m)
+  # The interrupt watch thread (src/lua_dart.c); in libc since glibc 2.34.
+  find_package(Threads REQUIRED)
+  target_link_libraries(lua_dart PRIVATE m Threads::Threads)
   target_link_options(lua_dart PRIVATE
     -static-libgcc
     "-Wl,--version-script=${CMAKE_CURRENT_SOURCE_DIR}/src/exports_elf.map"
@@ -108,4 +110,9 @@ if(LUADART_BUILD_TESTS)
   target_include_directories(luadart_smoke_test PRIVATE src)
   find_package(Threads REQUIRED)
   target_link_libraries(luadart_smoke_test PRIVATE lua_dart Threads::Threads)
+  # Interrupts from another thread under load; not run by the build, as it
+  # takes several seconds (tool/interrupt_stress.sh).
+  add_executable(luadart_interrupt_stress native_test/interrupt_stress.c)
+  target_include_directories(luadart_interrupt_stress PRIVATE src)
+  target_link_libraries(luadart_interrupt_stress PRIVATE lua_dart Threads::Threads)
 endif()
