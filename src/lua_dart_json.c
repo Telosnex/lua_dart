@@ -27,7 +27,7 @@
 //   print as an integer. Other floats print as Dart prints a double (the
 //   shortest digits; "100000000000000000000.0", "1e+21", "1e-7"). NaN and
 //   infinities raise an error.
-// - A table is an array if its keys are exactly 1..#t (raw), or if it is
+// - A table is an array if its keys are exactly the integers 1..#t (raw), or if it is
 //   empty and its metatable has a true __json_array. Else it is an object.
 //   Object keys: strings as they are, numbers as tostring prints them, other
 //   keys as "0". If two keys print the same, the object has the key at its
@@ -739,25 +739,32 @@ static void enc_table(jenc* e, int idx) {
   }
   luaL_checkstack(L, 8, "json.encode: tables nest too deep");
   lua_Unsigned len = lua_rawlen(L, idx);
-  if (len == 0 && lua_getmetatable(L, idx)) {
-    lua_getfield(L, -1, LUADART_JSON_ARRAY_MARKER);
-    int array = lua_toboolean(L, -1);
-    lua_pop(L, 2);
-    if (array) {
-      JBUF_LIT(b, "[]");
-      e->depth--;
-      return;
+  if (len == 0) {
+    // A raw length of 0 does not mean that the table is empty: a decoded
+    // empty array can get named fields.
+    lua_pushnil(L);
+    if (lua_next(L, idx)) {
+      lua_pop(L, 2);
+    } else if (lua_getmetatable(L, idx)) {
+      lua_getfield(L, -1, LUADART_JSON_ARRAY_MARKER);
+      int array = lua_toboolean(L, -1);
+      lua_pop(L, 2);
+      if (array) {
+        JBUF_LIT(b, "[]");
+        e->depth--;
+        return;
+      }
     }
   }
   if (len > 0) {
-    // An array iff the keys are exactly 1..len.
+    // An array iff the keys are exactly the integers 1..len. lua_tointegerx
+    // alone also converts strings, so "1" would count as 1.
     int array = 1;
     lua_Unsigned count = 0;
     lua_pushnil(L);
     while (lua_next(L, idx)) {
-      int ok;
-      lua_Integer key = lua_tointegerx(L, -2, &ok);
-      if (!ok || key < 1 || (lua_Unsigned)key > len) {
+      lua_Integer key = lua_isinteger(L, -2) ? lua_tointeger(L, -2) : 0;
+      if (key < 1 || (lua_Unsigned)key > len) {
         array = 0;
         lua_pop(L, 2);
         break;

@@ -1,3 +1,7 @@
+## 1.1.2
+
+- Fix: `json.encode` lost data for two table shapes. A decoded empty array that got named fields encoded as `[]`; it is now an object with those fields. A string key such as `"1"` could count as the array index 1, and its value became `null`; a table with a string key is now always an object.
+
 ## 1.1.1
 
 - Fix: `LuaInterruptHandle.trigger` from another isolate sometimes did not stop the Lua code. Lua lets a signal handler set a hook, on the same thread, but from another thread the running Lua code could miss it. On arm64 under load, about 1 interrupt in some thousands was lost, and a loop such as `while true do end` then ran until the app exited. A trigger now starts a short-lived thread that sets the hook again until it runs. `tool/interrupt_stress.sh` and the test "no interrupt is lost while every CPU is busy" check it.

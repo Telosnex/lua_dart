@@ -1,26 +1,26 @@
 {
   "schema": 1,
-  "sourceKey": "d01aba8f3d4ba6abff34232f04b48f6c5874e9de0ceccafc21dd4a954c3de9ee",
-  "release": "https://github.com/Telosnex/lua_dart/releases/tag/native-d01aba8f3d4ba6ab",
+  "sourceKey": "3f29ac47b692d9d158019befa0a7b7274bcd29bfcda4e9d6e909f4bec1d090cc",
+  "release": "https://github.com/Telosnex/lua_dart/releases/tag/native-3f29ac47b692d9d1",
   "runner": "ubuntu-24.04, emscripten/emsdk@sha256:67df07bc59f86685818fa801d340b54e576fe4276cfd3bcfc4da61d564217737",
   "toolchain": "Emscripten 5.0.0 (a7c5deabd7c88ba1c38ebe988112256775f944c6)",
-  "webVersion": "afd0eb8e59126103",
+  "webVersion": "9ef41a32204b7dd7",
   "files": [
     {
       "name": "lua_dart_module.mjs",
       "sha256": "af725413e541b686be808cfd064fb84d3dcd806a97e346b49f4ca5410e8eb879",
       "bytes": 25893,
       "source": "release",
-      "url": "https://github.com/Telosnex/lua_dart/releases/download/native-d01aba8f3d4ba6ab/web-lua_dart_module.mjs.gz",
+      "url": "https://github.com/Telosnex/lua_dart/releases/download/native-3f29ac47b692d9d1/web-lua_dart_module.mjs.gz",
       "downloadSha256": "3d65a3b373de97b52e1ae16191dc94cd1f14ad6db4295e2b73a746506db31ad5"
     },
     {
       "name": "lua_dart_module.wasm",
-      "sha256": "8876297f4cb81de879fdeef5d02146cb8c18aebf37697ff042e12622fc1fbdd3",
-      "bytes": 351075,
+      "sha256": "1cba0bceabf5f977b03256943b168c1cb7819a7344f0846f5d660ddc2f595d14",
+      "bytes": 351081,
       "source": "release",
-      "url": "https://github.com/Telosnex/lua_dart/releases/download/native-d01aba8f3d4ba6ab/web-lua_dart_module.wasm.gz",
-      "downloadSha256": "618333876924a676390518fbf206b32d285fee90fad69b8447d9b115eb6a5d73"
+      "url": "https://github.com/Telosnex/lua_dart/releases/download/native-3f29ac47b692d9d1/web-lua_dart_module.wasm.gz",
+      "downloadSha256": "af5a2b5d7d8559e8032657c8e9fbe123e0f8a73189b21961038f372e5ccc355d"
     }
   ]
 }

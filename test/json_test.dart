@@ -90,18 +90,23 @@ Object? luaToDart(LuaState ls, int index) {
 Object? _tableToDart(LuaState ls, int index) {
   final absIdx = ls.absIndex(index);
   final len = ls.rawLen(absIdx);
-  if (len == 0 && ls.getMetatable(absIdx)) {
-    ls.getField(-1, luaJsonArrayMarker);
-    final isArray = ls.toBoolean(-1);
-    ls.pop(2);
-    if (isArray) return <Object?>[];
+  if (len == 0) {
+    ls.pushNil();
+    if (ls.next(absIdx)) {
+      ls.pop(2);
+    } else if (ls.getMetatable(absIdx)) {
+      ls.getField(-1, luaJsonArrayMarker);
+      final isArray = ls.toBoolean(-1);
+      ls.pop(2);
+      if (isArray) return <Object?>[];
+    }
   }
   if (len > 0) {
     var isArray = true;
     var keyCount = 0;
     ls.pushNil();
     while (ls.next(absIdx)) {
-      final key = ls.toIntegerX(-2);
+      final key = ls.isInteger(-2) ? ls.toInteger(-2) : null;
       if (key == null || key < 1 || key > len) {
         isArray = false;
         ls.pop(2);
@@ -452,6 +457,41 @@ void main() {
         ls.pop(1);
       }
     });
+    // Every key must survive: a table is an array only if its keys are
+    // exactly the integers 1..n.
+    const tableShapes = {
+      'local t = json.decode("[]") return t': <Object?>[],
+      'local t = json.decode("[]") t.name = "value" return t': {
+        'name': 'value',
+      },
+      'local t = json.decode("[]") t[0] = "zero" return t': {'0': 'zero'},
+      'local t = json.decode("[]") t.x = 1 t.x = nil return t': <Object?>[],
+      'local t = json.decode("[]") t[1] = "a" return t': ['a'],
+      'local t = json.decode("[]") t[1] = "a" t.x = 1 return t': {
+        '1': 'a',
+        'x': 1,
+      },
+      'local t = {"a", "b", "c", "d"} t[1] = nil t["1"] = "a" return t': {
+        '1': 'a',
+        '2': 'b',
+        '3': 'c',
+        '4': 'd',
+      },
+      'return {"a", "b", "c", "d"}': ['a', 'b', 'c', 'd'],
+    };
+    for (final MapEntry(key: code, value: expected) in tableShapes.entries) {
+      test('table shape: $code', () {
+        expect(
+          ls.doString('return json.encode((function() $code end)())'),
+          isTrue,
+          reason: ls.toStr(-1),
+        );
+        expect(jsonDecode(ls.toStr(-1)!), expected);
+        ls.pop(1);
+        expect(ls.doString(code), isTrue, reason: ls.toStr(-1));
+        expect(luaToDart(ls, -1), expected, reason: 'the Dart reference');
+      });
+    }
     test('json.null encodes as null', () {
       expect(
         ls.doString('''
@@ -587,6 +627,8 @@ void main() {
       'setmetatable({}, {__json_array = true})',
       'setmetatable({}, {__json_array = false})',
       'setmetatable({1}, {__json_array = true})',
+      'setmetatable({x = 1}, {__json_array = true})',
+      'setmetatable({[0] = 1}, {__json_array = true})',
       'setmetatable({}, {__index = {__json_array = true}})',
       'setmetatable({x = 1}, {__pairs = function() end, '
           '__len = function() return 9 end})',
